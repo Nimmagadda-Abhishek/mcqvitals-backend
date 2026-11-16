@@ -5,7 +5,6 @@ const Question = require('../models/Question');
 const Result = require('../models/Result');
 const Resource = require('../models/Resource');
 const SubscriptionOrder = require('../models/SubscriptionOrder');
-const sendEmail = require('../utils/sendEmail');
 
 // @desc    Get admin dashboard stats
 // @route   GET /api/admin/dashboard
@@ -62,42 +61,6 @@ const getDashboardStats = async (req, res) => {
 const getAllUsers = async (req, res) => {
     const users = await User.find({ role: 'student' }).select('-password').sort({ createdAt: -1 });
     res.json(users);
-};
-
-// @desc    Get pending device change requests
-// @route   GET /api/admin/device-change-requests
-// @access  Private/Admin
-const getDeviceChangeRequests = async (req, res) => {
-    const users = await User.find({ deviceChangeRequested: true }).select('-password');
-    res.json(users);
-};
-
-// @desc    Approve device change request
-// @route   POST /api/admin/device-change-requests/:id/approve
-// @access  Private/Admin
-const approveDeviceChange = async (req, res) => {
-    const user = await User.findById(req.params.id);
-    
-    if (!user) {
-        return res.status(404).json({ message: 'User not found' });
-    }
-
-    user.deviceId = null;
-    user.deviceChangeRequested = false;
-    await user.save();
-
-    try {
-        await sendEmail({
-            to: user.email,
-            subject: 'Device Change Request Approved',
-            text: `Hi ${user.name},\n\nYour device change request has been approved by the admin.\n\nYou can now log in from your new device.`,
-            html: `<p>Hi ${user.name},</p><p>Your device change request has been <b>approved</b> by the admin.</p><p>You can now log in from your new device.</p>`,
-        });
-    } catch (e) {
-        console.error('User device change approval email failed:', e.message || e);
-    }
-
-    res.json({ message: 'Device change request approved successfully' });
 };
 
 // @desc    Get all test results
@@ -371,7 +334,5 @@ module.exports = {
     updateQuestion,
     deleteQuestion,
     getTestById,
-    updateTest,
-    getDeviceChangeRequests,
-    approveDeviceChange
+    updateTest
 };

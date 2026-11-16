@@ -6,6 +6,19 @@ const generateOtp = () => {
     return String(Math.floor(100000 + Math.random() * 900000)); // 6-digit OTP
 };
 
+const addOneCalendarMonth = (date) => {
+    const result = new Date(date);
+    const dayOfMonth = result.getDate();
+    result.setDate(1);
+    result.setMonth(result.getMonth() + 1);
+    const lastDayOfMonth = new Date(
+        result.getFullYear(),
+        result.getMonth() + 1,
+        0
+    ).getDate();
+    result.setDate(Math.min(dayOfMonth, lastDayOfMonth));
+    return result;
+};
 
 // @desc    Register a new user
 // @route   POST /api/auth/register
@@ -27,9 +40,10 @@ const registerUser = async (req, res) => {
         role: 'student',
         isApproved: true,
         subscription: {
-            plan: 'none',
-            status: 'inactive',
-            expiryDate: null,
+            plan: 'monthly',
+            status: 'active',
+            expiryDate: addOneCalendarMonth(new Date()),
+            isTrial: true,
         },
     });
 
@@ -45,8 +59,9 @@ const registerUser = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        token: generateToken(user._id),
+        token: generateToken(user._id, user.sessionVersion),
         isApproved: user.isApproved,
+        subscription: user.subscription,
     });
 };
 
@@ -54,82 +69,35 @@ const registerUser = async (req, res) => {
 // @route   POST /api/auth/login
 // @access  Public
 const authUser = async (req, res) => {
-    const { email, password, deviceId } = req.body;
+    const { email, password } = req.body;
 
     const user = await User.findOne({ email });
 
     if (user && (await user.matchPassword(password))) {
-        // Device Binding Logic
-        if (user.role !== 'admin') {
-            if (!deviceId) {
-                res.status(400);
-                throw new Error('Device ID is required for login');
-            }
+        const activeUser = await User.findByIdAndUpdate(
+            user._id,
+            { $inc: { sessionVersion: 1 } },
+            { new: true }
+        );
 
-            if (user.deviceId === null) {
-                // First time login, bind device
-                user.deviceId = deviceId;
-                await user.save();
-            } else if (user.deviceId !== deviceId) {
-                // Device mismatch
-                return res.status(401).json({
-                    message: 'Device mismatch. You are already locked to another device.',
-                    deviceMismatch: true,
-                });
-            }
+        if (!activeUser) {
+            res.status(401);
+            throw new Error('Invalid email or password');
         }
 
         res.json({
-            _id: user._id,
-            name: user.name,
-            email: user.email,
-            role: user.role,
-            token: generateToken(user._id),
-            isApproved: user.isApproved,
-            subscription: user.subscription,
+            _id: activeUser._id,
+            name: activeUser.name,
+            email: activeUser.email,
+            role: activeUser.role,
+            token: generateToken(activeUser._id, activeUser.sessionVersion),
+            isApproved: activeUser.isApproved,
+            subscription: activeUser.subscription,
         });
     } else {
         res.status(401);
         throw new Error('Invalid email or password');
     }
-};
-
-// @desc    Request a device change
-// @route   POST /api/auth/request-device-change
-// @access  Public
-const requestDeviceChange = async (req, res) => {
-    const { email } = req.body;
-
-    if (!email) {
-        res.status(400);
-        throw new Error('Email is required');
-    }
-
-    const user = await User.findOne({ email });
-
-    if (!user) {
-        // To prevent email enumeration
-        return res.json({ message: 'If the account exists, a request has been submitted.' });
-    }
-
-    user.deviceChangeRequested = true;
-    await user.save();
-
-    try {
-        const adminEmail = process.env.ADMIN_EMAIL || (await User.findOne({ role: 'admin' })).email;
-        if (adminEmail) {
-            await sendEmail({
-                to: adminEmail,
-                subject: 'Device Change Request - waiting for approval',
-                text: `Hi Admin,\n\nA scholar has requested a device change and is waiting for your approval.\n\nScholar: ${user.name} (${user.email})\n\nPlease review and approve the request from the admin dashboard.`,
-                html: `<p>Hi Admin,</p><p>A scholar has requested a <b>device change</b> and is <b>waiting for your approval</b>.</p><p><b>Scholar:</b> ${user.name} (${user.email})</p><p>Please review and approve the request from the admin dashboard.</p>`,
-            });
-        }
-    } catch (e) {
-        console.error('Admin device change email failed:', e.message || e);
-    }
-
-    res.json({ message: 'Device change request submitted successfully. Please wait for admin approval.' });
 };
 
 // @desc    Get user profile
@@ -267,5 +235,4 @@ module.exports = {
     updateUserProfile,
     requestPasswordResetOtp,
     confirmPasswordReset,
-    requestDeviceChange,
 };

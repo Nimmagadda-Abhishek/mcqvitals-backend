@@ -8,11 +8,20 @@ const razorpay = new Razorpay({
     key_secret: process.env.RAZORPAY_KEY_SECRET || 'mock_key_secret'
 });
 
+const hasActiveTrial = (subscription) =>
+    subscription?.isTrial &&
+    subscription.expiryDate &&
+    new Date(subscription.expiryDate) > new Date();
+
 // @desc    Create a one-time Razorpay payment order
 // @route   POST /api/subscription/order
 // @access  Private
 const createOrder = async (req, res) => {
     try {
+        if (hasActiveTrial(req.user.subscription)) {
+            return res.status(400).json({ message: 'Your free Pro trial is active' });
+        }
+
         const { plan } = req.body;
         if (!['monthly', 'yearly'].includes(plan)) {
             return res.status(400).json({ message: 'Invalid plan selected' });
@@ -110,7 +119,8 @@ const verifyPayment = async (req, res) => {
             user.subscription = {
                 plan: order.plan,
                 status: 'active',
-                expiryDate
+                expiryDate,
+                isTrial: false
             };
             await user.save();
 
@@ -137,14 +147,21 @@ const getSubscriptionHistory = async (req, res) => {
             status: { $ne: 'created' }
         }).sort({ createdAt: -1 });
 
-        const currentPlan = user.subscription?.status === 'active' ? user.subscription.plan : 'none';
-        const nextBillingDate = user.subscription?.status === 'active' ? user.subscription.expiryDate : null;
-        const amount = currentPlan === 'yearly' ? 1499 : (currentPlan === 'monthly' ? 299 : 0);
+        const subscriptionIsActive = user.subscription?.status === 'active' &&
+            user.subscription.expiryDate &&
+            new Date(user.subscription.expiryDate) > new Date();
+        const currentPlan = subscriptionIsActive ? user.subscription.plan : 'none';
+        const nextBillingDate = subscriptionIsActive ? user.subscription.expiryDate : null;
+        const isTrial = subscriptionIsActive && Boolean(user.subscription.isTrial);
+        const amount = isTrial
+            ? 0
+            : currentPlan === 'yearly' ? 1499 : (currentPlan === 'monthly' ? 299 : 0);
 
         res.json({
             currentPlan,
             nextBillingDate,
             amount,
+            isTrial,
             history: orders
         });
     } catch (error) {
@@ -161,7 +178,8 @@ const cancelSubscription = async (req, res) => {
         user.subscription = {
             plan: 'none',
             status: 'inactive',
-            expiryDate: null
+            expiryDate: null,
+            isTrial: false
         };
         await user.save();
         
@@ -183,6 +201,12 @@ const upgradeSubscription = async (req, res) => {
         }
 
         const user = await User.findById(req.user._id);
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+        if (hasActiveTrial(user.subscription)) {
+            return res.status(400).json({ message: 'Your free Pro trial is active' });
+        }
         if (user.subscription.plan !== 'monthly' || user.subscription.status !== 'active') {
             return res.status(400).json({ message: 'Only active monthly users can upgrade' });
         }

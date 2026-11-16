@@ -70,16 +70,16 @@ const userSchema = mongoose.Schema(
             expiryDate: {
                 type: Date,
                 default: null
+            },
+            isTrial: {
+                type: Boolean,
+                default: false
             }
         },
-        deviceId: {
-            type: String,
-            default: null,
+        sessionVersion: {
+            type: Number,
+            default: 0,
         },
-        deviceChangeRequested: {
-            type: Boolean,
-            default: false,
-        }
     },
     {
         timestamps: true,

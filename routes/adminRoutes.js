@@ -14,9 +14,7 @@ const {
     updateQuestion,
     deleteQuestion,
     getTestById,
-    updateTest,
-    getDeviceChangeRequests,
-    approveDeviceChange
+    updateTest
 } = require('../controllers/adminController');
 const { getPendingApprovals, approveStudent } = require('../controllers/adminApprovalController');
 
@@ -34,11 +32,6 @@ router.get('/subscriptions', protect, admin, getAllSubscriptions);
 // Approvals
 router.get('/approvals/pending', protect, admin, getPendingApprovals);
 router.post('/approvals/:userId/approve', protect, admin, approveStudent);
-
-// Device Change Approvals
-router.get('/device-change-requests', protect, admin, getDeviceChangeRequests);
-router.post('/device-change-requests/:id/approve', protect, admin, approveDeviceChange);
-
 
 // Test Management
 router.post('/tests', protect, admin, createTest);

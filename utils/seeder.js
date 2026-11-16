@@ -181,7 +181,7 @@ const loadQuestionData = async () => {
             duration: 60,
             difficulty: 'Intermediate',
             price: 0,
-            isFree: true,
+            isFree: false,
         });
     }
 
@@ -195,7 +195,7 @@ const loadQuestionData = async () => {
             duration: 60,
             difficulty: 'Intermediate',
             price: 0,
-            isFree: true,
+            isFree: false,
         });
     });
 
@@ -215,7 +215,7 @@ const loadQuestionData = async () => {
             duration: 60,
             difficulty: 'Intermediate',
             price: 0,
-            isFree: true,
+            isFree: false,
         });
     });
 
@@ -227,7 +227,7 @@ const loadQuestionData = async () => {
             duration: 60,
             difficulty: 'Intermediate',
             price: 0,
-            isFree: true,
+            isFree: false,
         });
     });
 
@@ -241,7 +241,7 @@ const loadQuestionData = async () => {
             duration: 60,
             difficulty: 'Intermediate',
             price: 0,
-            isFree: true,
+            isFree: false,
         });
     });
 

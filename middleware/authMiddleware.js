@@ -15,6 +15,11 @@ const protect = async (req, res, next) => {
 
             req.user = await User.findById(decoded.id).select('-password');
 
+            if (!req.user || decoded.sessionVersion !== req.user.sessionVersion) {
+                res.status(401);
+                throw new Error('Not authorized, session expired');
+            }
+
             next();
         } catch (error) {
             console.error(error);
@@ -39,4 +44,3 @@ const admin = (req, res, next) => {
 };
 
 module.exports = { protect, admin };
-
