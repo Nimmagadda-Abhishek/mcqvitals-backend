@@ -27,7 +27,7 @@ const createOrder = async (req, res) => {
             return res.status(400).json({ message: 'Invalid plan selected' });
         }
 
-        const amount = plan === 'monthly' ? 299 * 100 : 1499 * 100; // Amount in paise
+        const amount = plan === 'monthly' ? 299 * 100 : 499 * 100; // Amount in paise
 
         let order;
         if (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_ID !== 'mock_key_id') {
@@ -155,7 +155,7 @@ const getSubscriptionHistory = async (req, res) => {
         const isTrial = subscriptionIsActive && Boolean(user.subscription.isTrial);
         const amount = isTrial
             ? 0
-            : currentPlan === 'yearly' ? 1499 : (currentPlan === 'monthly' ? 299 : 0);
+            : currentPlan === 'yearly' ? 499 : (currentPlan === 'monthly' ? 299 : 0);
 
         res.json({
             currentPlan,
@@ -212,7 +212,7 @@ const upgradeSubscription = async (req, res) => {
         }
 
         // Calculate prorated cost
-        let proratedAmount = 1499; // default yearly cost
+        let proratedAmount = 499; // default yearly cost
         const now = new Date();
         if (user.subscription.expiryDate && user.subscription.expiryDate > now) {
             const timeDiff = user.subscription.expiryDate - now;
@@ -282,7 +282,7 @@ const getSubscriptionPlans = async (req, res) => {
             {
                 id: 'yearly',
                 name: 'Yearly Pro',
-                price: 1499,
+                price: 499,
                 duration: '1 Year',
                 features: [
                     'Everything in Monthly plan',

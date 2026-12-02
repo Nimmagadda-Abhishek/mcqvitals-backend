@@ -103,7 +103,27 @@ test('subscription checkout creates and verifies a one-time Razorpay order', asy
   assert.equal(verifyRes.payload.message, 'Payment verified successfully');
   assert.equal(createdOrders[0].status, 'paid');
   assert.equal(user.subscription.plan, 'yearly');
+  assert.equal(user.subscription.isTrial, false);
   assert.ok(user.subscription.expiryDate > new Date(Date.now() + 340 * 24 * 60 * 60 * 1000));
+});
+
+test('active free trials cannot create paid subscription orders', async () => {
+  user.subscription = {
+    plan: 'monthly',
+    status: 'active',
+    expiryDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+    isTrial: true,
+  };
+  const res = createResponse();
+
+  await createOrder(
+    { user: { _id: user._id, subscription: user.subscription }, body: { plan: 'yearly' } },
+    res
+  );
+
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.payload.message, 'Your free Pro trial is active');
+  assert.equal(createdOrders.length, 1);
 });
 
 process.on('exit', () => {
