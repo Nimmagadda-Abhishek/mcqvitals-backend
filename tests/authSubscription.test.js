@@ -22,7 +22,7 @@ const originalFindByIdAndUpdate = User.findByIdAndUpdate;
 const originalCreate = User.create;
 const originalJwtSecret = process.env.JWT_SECRET;
 
-test('registerUser starts a free one-month Pro trial for new accounts', async () => {
+test('registerUser starts new accounts on the free tier', async () => {
   let createdPayload = null;
 
   User.findOne = async (query) => {
@@ -40,7 +40,7 @@ test('registerUser starts a free one-month Pro trial for new accounts', async ()
       email: data.email,
       role: data.role,
       isApproved: data.isApproved,
-      subscription: data.subscription,
+      subscription: new User(data).subscription,
       sessionVersion: 0,
     };
   };
@@ -61,15 +61,13 @@ test('registerUser starts a free one-month Pro trial for new accounts', async ()
     res
   );
 
-  assert.equal(createdPayload.subscription.plan, 'monthly');
-  assert.equal(createdPayload.subscription.status, 'active');
-  assert.equal(createdPayload.subscription.isTrial, true);
-  const trialDuration = new Date(createdPayload.subscription.expiryDate).getTime() - Date.now();
-  assert.ok(trialDuration > 27 * 24 * 60 * 60 * 1000);
-  assert.ok(trialDuration <= 32 * 24 * 60 * 60 * 1000);
+  assert.equal(createdPayload.subscription, undefined);
   assert.equal(res.code, 201);
   assert.equal(res.payload.token, 'mock-token-0');
-  assert.equal(res.payload.subscription.isTrial, true);
+  assert.equal(res.payload.subscription.plan, 'none');
+  assert.equal(res.payload.subscription.status, 'inactive');
+  assert.equal(res.payload.subscription.expiryDate, null);
+  assert.equal(res.payload.subscription.isTrial, false);
 });
 
 test('authUser invalidates the previous session when a new login succeeds', async () => {

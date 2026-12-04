@@ -6,20 +6,6 @@ const generateOtp = () => {
     return String(Math.floor(100000 + Math.random() * 900000)); // 6-digit OTP
 };
 
-const addOneCalendarMonth = (date) => {
-    const result = new Date(date);
-    const dayOfMonth = result.getDate();
-    result.setDate(1);
-    result.setMonth(result.getMonth() + 1);
-    const lastDayOfMonth = new Date(
-        result.getFullYear(),
-        result.getMonth() + 1,
-        0
-    ).getDate();
-    result.setDate(Math.min(dayOfMonth, lastDayOfMonth));
-    return result;
-};
-
 // @desc    Register a new user
 // @route   POST /api/auth/register
 // @access  Public
@@ -39,12 +25,6 @@ const registerUser = async (req, res) => {
         password,
         role: 'student',
         isApproved: true,
-        subscription: {
-            plan: 'monthly',
-            status: 'active',
-            expiryDate: addOneCalendarMonth(new Date()),
-            isTrial: true,
-        },
     });
 
     if (!user) {
